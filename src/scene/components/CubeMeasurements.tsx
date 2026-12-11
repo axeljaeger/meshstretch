@@ -1,18 +1,18 @@
 import { Line } from '@react-three/drei';
-import { useMemo } from 'react';
-import type { Object3D } from 'three';
-import { Vector3 } from 'three';
 
+import { AXIS_INDICES } from '../constants';
 import type { Axis, PlaneId } from '../types';
 import DimensionLabel from './DimensionLabel';
-import { buildAxisMeasurements } from './measurementGeometry';
+import {
+	type AxisMeasurement,
+	buildAxisMeasurements,
+} from './measurementGeometry';
 import PlaneHandle from './PlaneHandle';
 
-const center = new Vector3();
-const axisIndices: Record<Axis, 0 | 1 | 2> = { x: 0, y: 1, z: 2 };
+const FIXED_SEGMENT_COLOR = '#94a3b8';
+const MIN_VISIBLE_SEGMENT = 0.0001;
 
 type CubeMeasurementsProps = {
-	cubeObject: Object3D | null;
 	dimensions: Record<Axis, number>;
 	editingAxis: Axis | null;
 	onDimensionChange: (axis: Axis, value: number) => void;
@@ -24,8 +24,38 @@ type CubeMeasurementsProps = {
 	selectedAxis: Axis | null;
 };
 
+type Point = [number, number, number];
+type Segment = { name: string; from: Point; to: Point; color: string };
+
+/** The fixed start, stretch and fixed end segments of a dimension line. */
+function getSegments(measurement: AxisMeasurement): Segment[] {
+	const index = AXIS_INDICES[measurement.axis];
+	const segments: Segment[] = [
+		{
+			name: 'fixed-start',
+			from: measurement.meshStart,
+			to: measurement.stretchStart,
+			color: FIXED_SEGMENT_COLOR,
+		},
+		{
+			name: 'stretch',
+			from: measurement.stretchStart,
+			to: measurement.stretchEnd,
+			color: measurement.color,
+		},
+		{
+			name: 'fixed-end',
+			from: measurement.stretchEnd,
+			to: measurement.meshEnd,
+			color: FIXED_SEGMENT_COLOR,
+		},
+	];
+	return segments.filter(
+		({ from, to }) => Math.abs(to[index] - from[index]) > MIN_VISIBLE_SEGMENT,
+	);
+}
+
 export default function CubeMeasurements({
-	cubeObject,
 	dimensions,
 	editingAxis,
 	onDimensionChange,
@@ -36,58 +66,16 @@ export default function CubeMeasurements({
 	planePositions,
 	selectedAxis,
 }: CubeMeasurementsProps) {
-	const measurementCenter = useMemo(() => {
-		if (!cubeObject) {
-			return center.set(0, 0, 0).clone();
-		}
-
-		cubeObject.updateWorldMatrix(true, false);
-		return cubeObject.getWorldPosition(center.clone());
-	}, [cubeObject]);
-
-	const measurements = useMemo(
-		() => buildAxisMeasurements(measurementCenter, dimensions, planePositions),
-		[dimensions, measurementCenter, planePositions],
-	);
-	const measurementList = useMemo(
-		() => [measurements.x, measurements.y, measurements.z],
-		[measurements],
-	);
-	const fixedSegmentColor = '#94a3b8';
-	const minVisibleSegment = 0.0001;
+	const measurements = buildAxisMeasurements(dimensions, planePositions);
 	const selectedMeasurement = selectedAxis ? measurements[selectedAxis] : null;
 
 	return (
 		<group>
-			{measurementList.map((measurement) => (
+			{Object.values(measurements).map((measurement) => (
 				<group key={measurement.axis}>
-					{Math.abs(
-						measurement.stretchStart[axisIndices[measurement.axis]] -
-							measurement.meshStart[axisIndices[measurement.axis]],
-					) > minVisibleSegment ? (
-						<Line
-							color={fixedSegmentColor}
-							points={[measurement.meshStart, measurement.stretchStart]}
-						/>
-					) : null}
-					{Math.abs(
-						measurement.stretchEnd[axisIndices[measurement.axis]] -
-							measurement.stretchStart[axisIndices[measurement.axis]],
-					) > minVisibleSegment ? (
-						<Line
-							color={measurement.color}
-							points={[measurement.stretchStart, measurement.stretchEnd]}
-						/>
-					) : null}
-					{Math.abs(
-						measurement.meshEnd[axisIndices[measurement.axis]] -
-							measurement.stretchEnd[axisIndices[measurement.axis]],
-					) > minVisibleSegment ? (
-						<Line
-							color={fixedSegmentColor}
-							points={[measurement.stretchEnd, measurement.meshEnd]}
-						/>
-					) : null}
+					{getSegments(measurement).map(({ name, from, to, color }) => (
+						<Line color={color} key={name} points={[from, to]} />
+					))}
 					<DimensionLabel
 						axis={measurement.axis}
 						axisLabel={measurement.axisLabel}

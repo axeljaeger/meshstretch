@@ -3,13 +3,8 @@ import { useRef } from 'react';
 import type { Ray } from 'three';
 import { Vector3 } from 'three';
 
+import { AXIS_INDICES } from '../constants';
 import type { Axis, PlaneId } from '../types';
-
-const axisIndices: Record<Axis, 0 | 1 | 2> = {
-	x: 0,
-	y: 1,
-	z: 2,
-};
 
 const axisDirections: Record<Axis, Vector3> = {
 	x: new Vector3(1, 0, 0),
@@ -56,7 +51,7 @@ function getRayAxisValue(ray: Ray, axis: Axis, anchorPoint: Vector3) {
 		closestPointOnAxis,
 	);
 
-	return closestPointOnAxis.getComponent(axisIndices[axis]);
+	return closestPointOnAxis.getComponent(AXIS_INDICES[axis]);
 }
 
 export default function PlaneHandle({
@@ -79,7 +74,7 @@ export default function PlaneHandle({
 		dragStateRef.current = {
 			anchorPoint,
 			pointerId: event.pointerId,
-			startPlaneAxisValue: position[axisIndices[axis]],
+			startPlaneAxisValue: position[AXIS_INDICES[axis]],
 			startRayAxisValue: getRayAxisValue(event.ray, axis, anchorPoint),
 		};
 

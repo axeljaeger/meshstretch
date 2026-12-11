@@ -40,15 +40,15 @@ These are the terms we should use consistently when working on the app.
 
 | Term                      | Meaning                                                                                   | Current implementation term                           |
 | ------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **source mesh**           | The original, unmodified mesh before resizing                                             | currently represented by the built-in prototype box   |
+| **source mesh**           | The original, unmodified mesh before resizing                                             | imported STL or the built-in sample box               |
 | **target size**           | The desired final width/height/depth after deformation                                    | `targetSize`                                          |
 | **axis**                  | One of `x`, `y`, `z`                                                                      | `Axis`                                                |
 | **fixed start range**     | The preserved region near the negative side of an axis                                    | `fixedInsetMin`                                       |
 | **fixed end range**       | The preserved region near the positive side of an axis                                    | `fixedInsetMax`                                       |
 | **stretch range**         | The middle region between the two fixed ranges that is allowed to deform                  | derived from source size minus fixed insets           |
 | **plane handle**          | The draggable boundary that defines where a fixed range ends and the stretch range begins | `planePositions`, `Planes`, plane ids like `nx`, `px` |
-| **deformation shader**    | The shader logic that maps source vertex positions to stretched positions                 | custom vertex shader in `Box.tsx`                     |
-| **fixed-range highlight** | Visual feedback showing which parts are preserved instead of stretched                    | custom fragment shader in `Box.tsx`                   |
+| **deformation shader**    | The shader logic that maps source vertex positions to stretched positions                 | `stretchShader.ts` (vertex shader)                    |
+| **fixed-range highlight** | Visual feedback showing which parts are preserved instead of stretched                    | `stretchShader.ts` (fragment shader)                  |
 
 ## Intended user workflow
 
@@ -63,29 +63,29 @@ The intended UX is:
 
 ## Current prototype status
 
-The current implementation already proves the main interaction model and the core deformation approach:
+The current implementation proves the main interaction model and the core deformation approach:
 
-- A **prototype rounded box** is rendered in a 3D editor scene.
-- The user can select **X, Y, or Z** and define two fixed ranges for that axis using draggable planes.
+- STL files can be loaded by drag and drop, file picker or URL. A **sample rounded box** is built in.
+- The user can select **X, Y, or Z** and define two fixed ranges for that axis using draggable planes or the toolbar.
 - The user can also edit the resulting dimensions numerically.
 - A custom **vertex shader** deforms the mesh based on source size, target size, and fixed insets.
+- The stretched mesh can be exported as a binary STL. The export applies the same deformation on the CPU.
 
 What is **not implemented yet**:
 
-- Uploading arbitrary user models
-- Mapping this workflow onto imported mesh data instead of the built-in demo geometry
-- A real toolbar or project-level editing workflow
+- Formats other than STL
+- Saving and restoring a stretch setup
 
 ## Known implementation notes
 
-- The current demo mesh is a **rounded box**, which is a good stand-in for the "preserve corner radius" use case.
+- The sample mesh is a **rounded box**, which is a good stand-in for the "preserve corner radius" use case.
 - The implementation currently models the fixed ranges as **insets from the negative and positive side of each axis**, rather than as free-form arbitrary regions.
-- The **vertex deformation path is already working** in the prototype.
-- The prototype currently includes **fragment-shader-based fixed-range highlighting** for the selected axis.
+- The fixed ranges of the selected axis are highlighted by the fragment shader.
 
 ## Current architecture
 
 - `src/App.tsx` composes the editor shell and scene.
+- `src/model/` loads STL files and exports the stretched result.
 - `src/scene/useStretchEditor.ts` owns the stretch specification and derives dimensions, fixed insets, and plane positions.
 - `src/scene/components/StretchableMesh.tsx` and `src/scene/shaders/stretchShader.ts` contain the deformation shader and render the prototype mesh.
 - `src/scene/components/CubeMeasurements.tsx` provides the measurement UI, dimension editing, and plane-handle interaction.
@@ -104,7 +104,11 @@ The current prototype is specifically about **manual definition of preserved ran
 
 ## Development
 
-- `npm run dev` - start the Vite app
-- `npm run build` - production build
-- `npm run lint` - lint the codebase
-- `npm run storybook` - run Storybook
+The project uses [pnpm](https://pnpm.io).
+
+- `pnpm dev` - start the Vite dev server
+- `pnpm build` - typecheck and build for production
+- `pnpm test` - run unit tests and Storybook component tests (needs `pnpm exec playwright install chromium` once)
+- `pnpm lint` - lint and check formatting
+- `pnpm storybook` - run Storybook
+- `pnpm analyze` - build and write a bundle report to `bundle-analysis.html`

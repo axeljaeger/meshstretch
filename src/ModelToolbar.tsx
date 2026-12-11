@@ -4,8 +4,8 @@ type ModelToolbarProps = {
 	filename: string | null;
 	sourceDimensions: Record<Axis, number> | null;
 	targetDimensions: Record<Axis, number> | null;
-	shareDisabled?: boolean;
-	onShare: () => void;
+	/** Export is disabled when omitted. */
+	onExport?: () => void;
 };
 
 function formatDims(dims: Record<Axis, number> | null) {
@@ -19,8 +19,7 @@ export default function ModelToolbar({
 	filename,
 	sourceDimensions,
 	targetDimensions,
-	shareDisabled,
-	onShare,
+	onExport,
 }: ModelToolbarProps) {
 	return (
 		<div className="model-toolbar">
@@ -37,11 +36,11 @@ export default function ModelToolbar({
 			</div>
 			<button
 				className="model-toolbar__button"
-				disabled={shareDisabled}
-				onClick={onShare}
+				disabled={!onExport}
+				onClick={onExport}
 				type="button"
 			>
-				share
+				Export STL
 			</button>
 		</div>
 	);

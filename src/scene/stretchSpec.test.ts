@@ -17,7 +17,7 @@ import {
 describe('stretchSpec', () => {
 	it('derives the default plane positions from the stretch spec', () => {
 		const positions = getPlanePositionsFromStretchSpec(
-			createInitialStretchSpec(),
+			createInitialStretchSpec({ x: CUBE_SIZE, y: CUBE_SIZE, z: CUBE_SIZE }),
 		);
 
 		expect(positions.nx[0]).toBeCloseTo(-(CUBE_SIZE / 2 + PLANE_OFFSET));
