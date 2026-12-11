@@ -51,6 +51,8 @@ export default function ModelDropZone({
 	};
 
 	return (
+		// The whole panel is the drop target; the buttons below are the accessible way in.
+		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
 		<section
 			aria-label="STL file drop zone"
 			className="model-dropzone"

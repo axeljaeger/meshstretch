@@ -1,45 +1,53 @@
-/// <reference types="vitest/config" />
-
-// https://vite.dev/config/
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import babel from '@rolldown/plugin-babel';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { playwright } from '@vitest/browser-playwright';
+import { playwright } from 'vite-plus/test/browser-playwright';
 import { visualizer } from 'rollup-plugin-visualizer';
-import { defineConfig } from 'vite';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 
-const dirname =
-	typeof __dirname !== 'undefined'
-		? __dirname
-		: path.dirname(fileURLToPath(import.meta.url));
+// `pnpm analyze` writes a bundle report next to the build output.
+const analyze = process.env.ANALYZE === 'true';
 
-// More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
-	base: process.env.BASE_URL ?? '/',
-	plugins: [
-		react(),
-		babel({
-			presets: [reactCompilerPreset()],
-		}),
-	],
-	build: {
-		rollupOptions: {
-			plugins: [
-				visualizer({ open: true, filename: 'dist/bundle-analysis.html' }),
-			],
-		},
+	// Oxfmt, Prettier-compatible. Keeps the code style the project had with Biome.
+	fmt: {
+		useTabs: true,
+		printWidth: 80,
+		singleQuote: true,
+		ignorePatterns: ['pnpm-lock.yaml'],
 	},
+	// Oxlint. `typeCheck` makes `vp check` run the TypeScript checker too.
+	lint: {
+		plugins: ['typescript', 'react', 'jsx-a11y', 'import'],
+		jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+		rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
+		options: { typeAware: true, typeCheck: true },
+	},
+	// GitHub Pages serves the app from /<repo>/, see .github/workflows/deploy.yml.
+	base: process.env.BASE_URL ?? '/',
+	plugins: lazyPlugins(() => [
+		react(),
+		babel({ presets: [reactCompilerPreset()] }),
+		analyze && visualizer({ filename: 'bundle-analysis.html' }),
+	]),
 	test: {
 		projects: [
 			{
 				extends: true,
+				test: {
+					name: 'unit',
+					include: ['src/**/*.test.ts'],
+					environment: 'node',
+				},
+			},
+			{
+				extends: true,
+				// Runs the stories from .storybook as browser tests.
+				// https://storybook.js.org/docs/writing-tests/integrations/vitest-addon
 				plugins: [
-					// The plugin will run tests for the stories defined in your Storybook config
-					// See options at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon#storybooktest
 					storybookTest({
-						configDir: path.join(dirname, '.storybook'),
+						configDir: path.join(import.meta.dirname, '.storybook'),
 					}),
 				],
 				test: {
@@ -47,12 +55,8 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						headless: true,
-						provider: playwright({}),
-						instances: [
-							{
-								browser: 'chromium',
-							},
-						],
+						provider: playwright(),
+						instances: [{ browser: 'chromium' }],
 					},
 				},
 			},

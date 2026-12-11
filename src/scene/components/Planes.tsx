@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { DoubleSide } from 'three';
 
 import { planeConfigs } from '../planeConfigs';
@@ -20,21 +19,20 @@ export default function Planes({
 			{planeConfigs
 				.filter((config) => config.axis === selectedAxis)
 				.map((config) => (
-					<Fragment key={config.id}>
-						<mesh
-							position={planePositions[config.id]}
-							rotation={config.rotation}
-						>
-							<planeGeometry args={[planeSize, planeSize]} />
-							<meshBasicMaterial
-								color={config.color}
-								opacity={0.12}
-								transparent
-								depthWrite={false}
-								side={DoubleSide}
-							/>
-						</mesh>
-					</Fragment>
+					<mesh
+						key={config.id}
+						position={planePositions[config.id]}
+						rotation={config.rotation}
+					>
+						<planeGeometry args={[planeSize, planeSize]} />
+						<meshBasicMaterial
+							color={config.color}
+							opacity={0.12}
+							transparent
+							depthWrite={false}
+							side={DoubleSide}
+						/>
+					</mesh>
 				))}
 		</group>
 	);
