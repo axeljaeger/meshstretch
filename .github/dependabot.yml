@@ -1,54 +1,55 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday
-      time: "03:00"
+      time: '03:00'
     groups:
       storybook:
         patterns:
-          - "@storybook/*"
-          - "storybook"
-          - "eslint-plugin-storybook"
-          - "@chromatic-com/storybook"
+          - '@storybook/*'
+          - 'storybook'
+          - 'eslint-plugin-storybook'
+          - '@chromatic-com/storybook'
       react:
         patterns:
-          - "react"
-          - "react-dom"
-          - "@types/react"
-          - "@types/react-dom"
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
       three:
         patterns:
-          - "three"
-          - "@types/three"
-          - "@react-three/*"
+          - 'three'
+          - '@types/three'
+          - '@react-three/*'
       vite:
         patterns:
-          - "vite"
-          - "@vitejs/*"
+          - 'vite'
+          - 'vite-plus'
+          - '@vitejs/*'
       vitest:
         patterns:
-          - "vitest"
-          - "@vitest/*"
-          - "playwright"
+          - 'vitest'
+          - '@vitest/*'
+          - 'playwright'
       babel:
         patterns:
-          - "@babel/*"
-          - "@rolldown/plugin-babel"
-          - "babel-plugin-*"
-          - "@types/babel__core"
+          - '@babel/*'
+          - '@rolldown/plugin-babel'
+          - 'babel-plugin-*'
+          - '@types/babel__core'
       typescript:
         patterns:
-          - "typescript"
-          - "@types/node"
+          - 'typescript'
+          - '@types/node'
     open-pull-requests-limit: 10
 
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule:
       interval: weekly
       day: monday
-      time: "03:00"
+      time: '03:00'
     open-pull-requests-limit: 10

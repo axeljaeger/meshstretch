@@ -2,7 +2,7 @@
 	--text: #6b6375;
 	--bg: #fff;
 
-	--sans: system-ui, "Segoe UI", Roboto, sans-serif;
+	--sans: system-ui, 'Segoe UI', Roboto, sans-serif;
 	--mono: ui-monospace, Consolas, monospace;
 
 	font: 18px / 145% var(--sans);

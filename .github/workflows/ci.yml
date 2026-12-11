@@ -5,23 +5,19 @@ on:
 
 jobs:
   check:
-    name: Lint, typecheck, test, build
+    name: Check, test, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
+      # Installs Vite+, Node.js (from .node-version), pnpm and the dependencies.
+      - uses: voidzero-dev/setup-vp@v1.22.1
         with:
-          version: 10
+          node-version-file: .node-version
+          cache: true
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec biome ci --reporter github
-      - run: pnpm typecheck
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test
-      - run: pnpm build
+      # Format, lint and typecheck
+      - run: vp check
+      - run: vp exec playwright install --with-deps chromium
+      - run: vp test run
+      - run: vp build

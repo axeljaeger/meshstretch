@@ -104,11 +104,12 @@ The current prototype is specifically about **manual definition of preserved ran
 
 ## Development
 
-The project uses [pnpm](https://pnpm.io).
+The project uses [Vite+](https://viteplus.dev) (`vp`) as its toolchain: Vite, Vitest, Oxlint, Oxfmt and type checking behind one CLI, configured in `vite.config.ts`. Install the global CLI with `curl -fsSL https://vite.plus | bash`, or call the scripts through pnpm.
 
-- `pnpm dev` - start the Vite dev server
-- `pnpm build` - typecheck and build for production
-- `pnpm test` - run unit tests and Storybook component tests (needs `pnpm exec playwright install chromium` once)
-- `pnpm lint` - lint and check formatting
+- `vp install` - install dependencies (wraps pnpm)
+- `vp dev` - start the dev server
+- `vp check` - format check, lint and typecheck (`vp check --fix` to fix)
+- `vp test` - run unit tests and Storybook component tests (needs `vp exec playwright install chromium` once)
+- `vp build` - production build
 - `pnpm storybook` - run Storybook
 - `pnpm analyze` - build and write a bundle report to `bundle-analysis.html`

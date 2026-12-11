@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { CUBE_SIZE, PLANE_OFFSET } from './constants';
 import {

@@ -1,24 +1,36 @@
-/// <reference types="vitest/config" />
-
 import path from 'node:path';
 import babel from '@rolldown/plugin-babel';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { playwright } from '@vitest/browser-playwright';
+import { playwright } from 'vite-plus/test/browser-playwright';
 import { visualizer } from 'rollup-plugin-visualizer';
-import { defineConfig } from 'vite';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 
 // `pnpm analyze` writes a bundle report next to the build output.
 const analyze = process.env.ANALYZE === 'true';
 
 export default defineConfig({
+	// Oxfmt, Prettier-compatible. Keeps the code style the project had with Biome.
+	fmt: {
+		useTabs: true,
+		printWidth: 80,
+		singleQuote: true,
+		ignorePatterns: ['pnpm-lock.yaml'],
+	},
+	// Oxlint. `typeCheck` makes `vp check` run the TypeScript checker too.
+	lint: {
+		plugins: ['typescript', 'react', 'jsx-a11y', 'import'],
+		jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+		rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
+		options: { typeAware: true, typeCheck: true },
+	},
 	// GitHub Pages serves the app from /<repo>/, see .github/workflows/deploy.yml.
 	base: process.env.BASE_URL ?? '/',
-	plugins: [
+	plugins: lazyPlugins(() => [
 		react(),
 		babel({ presets: [reactCompilerPreset()] }),
 		analyze && visualizer({ filename: 'bundle-analysis.html' }),
-	],
+	]),
 	test: {
 		projects: [
 			{

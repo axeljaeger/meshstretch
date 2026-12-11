@@ -1,17 +1,16 @@
 {
 	"name": "meshstretch",
-	"private": true,
 	"version": "0.0.0",
+	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "vite",
-		"build": "tsc -b && vite build",
-		"preview": "vite preview",
-		"test": "vitest run",
-		"typecheck": "tsc -b",
-		"lint": "biome check",
-		"format": "biome format --write",
-		"analyze": "ANALYZE=true vite build",
+		"dev": "vp dev",
+		"build": "vp build",
+		"preview": "vp preview",
+		"test": "vp test run",
+		"lint": "vp lint",
+		"format": "vp fmt",
+		"analyze": "ANALYZE=true vp build",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build"
 	},
@@ -24,7 +23,6 @@
 	},
 	"devDependencies": {
 		"@babel/core": "^8.1.5",
-		"@biomejs/biome": "2.6.10",
 		"@chromatic-com/storybook": "^5.6.1",
 		"@rolldown/plugin-babel": "^0.3.2",
 		"@storybook/addon-a11y": "^11.0.2",
@@ -36,14 +34,16 @@
 		"@types/react-dom": "^19.3.0",
 		"@types/three": "^0.187.0",
 		"@vitejs/plugin-react": "^6.3.1",
-		"@vitest/browser-playwright": "^5.1.2",
-		"@vitest/coverage-v8": "^5.1.2",
+		"@vitest/browser-playwright": "catalog:",
+		"@vitest/coverage-v8": "catalog:",
 		"babel-plugin-react-compiler": "^1.0.0",
 		"playwright": "^1.65.2",
 		"rollup-plugin-visualizer": "^7.3.0",
 		"storybook": "^11.0.2",
 		"typescript": "~7.0.2",
-		"vite": "^8.4.1",
-		"vitest": "^5.1.2"
-	}
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
+	},
+	"packageManager": "pnpm@10.28.0"
 }

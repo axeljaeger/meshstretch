@@ -113,7 +113,6 @@ export default function PlaneHandle({
 	};
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: React Three Fiber mesh pointer events are not DOM static element handlers.
 		<mesh
 			visible={selected}
 			position={position}
