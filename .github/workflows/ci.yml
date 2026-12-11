@@ -4,12 +4,24 @@ on:
   pull_request:
 
 jobs:
-  biome:
-    name: Biome
+  check:
+    name: Lint, typecheck, test, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: biomejs/setup-biome@v2
+
+      - uses: pnpm/action-setup@v6
         with:
-          version: latest
-      - run: biome ci --reporter github
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome ci --reporter github
+      - run: pnpm typecheck
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test
+      - run: pnpm build
