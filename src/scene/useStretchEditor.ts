@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
 	createInitialStretchSpec,
-	createInitialStretchSpecFromDimensions,
 	getAxisByPlaneId,
 	getClampedAxisFixedInsets,
 	getDimensionsFromStretchSpec,
@@ -15,11 +14,9 @@ import {
 } from './stretchSpec';
 import type { Axis, PlaneId } from './types';
 
-export function useStretchEditor(sourceDimensions?: Record<Axis, number>) {
+export function useStretchEditor(sourceDimensions: Record<Axis, number>) {
 	const [stretchSpec, setStretchSpec] = useState<MeshStretchSpec>(() =>
-		sourceDimensions
-			? createInitialStretchSpecFromDimensions(sourceDimensions)
-			: createInitialStretchSpec(),
+		createInitialStretchSpec(sourceDimensions),
 	);
 
 	const dimensions = useMemo(

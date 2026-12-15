@@ -15,12 +15,6 @@ export type AxisPlaneValues = {
 	positive: number;
 };
 
-export const AXIS_INDICES: Record<Axis, 0 | 1 | 2> = {
-	x: 0,
-	y: 1,
-	z: 2,
-};
-
 export const AXIS_PLANE_IDS: Record<Axis, [PlaneId, PlaneId]> = {
 	x: ['nx', 'px'],
 	y: ['ny', 'py'],
@@ -53,16 +47,6 @@ export function createAxisStretchSpec(sourceSize = CUBE_SIZE): AxisStretchSpec {
 }
 
 export function createInitialStretchSpec(
-	sourceSize = CUBE_SIZE,
-): MeshStretchSpec {
-	return {
-		x: createAxisStretchSpec(sourceSize),
-		y: createAxisStretchSpec(sourceSize),
-		z: createAxisStretchSpec(sourceSize),
-	};
-}
-
-export function createInitialStretchSpecFromDimensions(
 	dimensions: Record<Axis, number>,
 ): MeshStretchSpec {
 	return {

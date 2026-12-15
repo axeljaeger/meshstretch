@@ -1,9 +1,14 @@
 import { Html } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 
 import type { Axis } from '../types';
 
 export const DIMENSION_LABEL_CLASS_NAME = 'dimension-label';
+
+function formatValue(value: number) {
+	return value < 10 ? value.toFixed(2) : value.toFixed(1);
+}
 
 type DimensionLabelProps = {
 	axis: Axis;
@@ -32,8 +37,12 @@ export default function DimensionLabel({
 	onStartEditing,
 	onStopEditing,
 }: DimensionLabelProps) {
-	const formatValue = (nextValue: number) =>
-		nextValue < 10 ? nextValue.toFixed(2) : nextValue.toFixed(1);
+	// Pin the label to the canvas container. Without this, drei's <Html> moves
+	// to the event source once R3F connects its events and recreates its React
+	// root without re-rendering the content, which left the first label empty.
+	const container = useThree(
+		(state) => state.gl.domElement.parentNode as HTMLElement,
+	);
 	const [draftValue, setDraftValue] = useState(() => formatValue(value));
 	const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -54,6 +63,7 @@ export default function DimensionLabel({
 
 	return (
 		<Html
+			portal={{ current: container }}
 			center
 			distanceFactor={10}
 			occlude={false}
@@ -102,7 +112,7 @@ export default function DimensionLabel({
 						type="button"
 					>
 						<span style={{ backgroundColor: color }}>{axisLabel}</span>
-						<span>{value < 10 ? value.toFixed(2) : value.toFixed(1)}</span>
+						<span>{formatValue(value)}</span>
 					</button>
 				)}
 			</div>

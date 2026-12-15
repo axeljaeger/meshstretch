@@ -1,19 +1,22 @@
+import { AXIS_COLORS } from './constants';
 import type { Axis, PlaneId } from './types';
-
-type RotationTuple = [number, number, number];
 
 export type PlaneConfig = {
 	id: PlaneId;
 	axis: Axis;
 	color: string;
-	rotation: RotationTuple;
+	rotation: [number, number, number];
 };
 
+const xRotation: [number, number, number] = [0, Math.PI / 2, 0];
+const yRotation: [number, number, number] = [Math.PI / 2, 0, 0];
+const zRotation: [number, number, number] = [0, 0, 0];
+
 export const planeConfigs: PlaneConfig[] = [
-	{ id: 'nx', axis: 'x', color: '#ef4444', rotation: [0, Math.PI / 2, 0] },
-	{ id: 'px', axis: 'x', color: '#ef4444', rotation: [0, Math.PI / 2, 0] },
-	{ id: 'ny', axis: 'y', color: '#22c55e', rotation: [Math.PI / 2, 0, 0] },
-	{ id: 'py', axis: 'y', color: '#22c55e', rotation: [Math.PI / 2, 0, 0] },
-	{ id: 'nz', axis: 'z', color: '#3b82f6', rotation: [0, 0, 0] },
-	{ id: 'pz', axis: 'z', color: '#3b82f6', rotation: [0, 0, 0] },
+	{ id: 'nx', axis: 'x', color: AXIS_COLORS.x, rotation: xRotation },
+	{ id: 'px', axis: 'x', color: AXIS_COLORS.x, rotation: xRotation },
+	{ id: 'ny', axis: 'y', color: AXIS_COLORS.y, rotation: yRotation },
+	{ id: 'py', axis: 'y', color: AXIS_COLORS.y, rotation: yRotation },
+	{ id: 'nz', axis: 'z', color: AXIS_COLORS.z, rotation: zRotation },
+	{ id: 'pz', axis: 'z', color: AXIS_COLORS.z, rotation: zRotation },
 ];

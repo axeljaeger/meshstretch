@@ -1,15 +1,14 @@
 import { RoundedBox } from '@react-three/drei';
 import { type Ref, useEffect, useMemo, useRef } from 'react';
-import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
+import type { BufferGeometry, Mesh } from 'three';
 
-import { CUBE_SIZE } from '../constants';
+import { AXIS_INDICES, CUBE_SIZE } from '../constants';
 import {
 	configureStretchShader,
 	type StretchShader,
 	type StretchShaderUniformValues,
 	updateStretchShaderUniforms,
 } from '../shaders/stretchShader';
-import { AXIS_INDICES } from '../stretchSpec';
 import type { Axis } from '../types';
 
 type StretchableMeshProps = {
@@ -18,10 +17,11 @@ type StretchableMeshProps = {
 		min: [number, number, number];
 		max: [number, number, number];
 	};
-	meshRef?: Ref<Mesh | null>;
+	meshRef: Ref<Mesh>;
 	selectedAxis: Axis | null;
-	geometry?: BufferGeometry | null;
-	sourceSize?: [number, number, number];
+	/** Imported geometry; the built-in rounded box is used when omitted. */
+	geometry?: BufferGeometry;
+	sourceSize: [number, number, number];
 };
 
 export default function StretchableMesh({
@@ -32,14 +32,11 @@ export default function StretchableMesh({
 	geometry,
 	sourceSize,
 }: StretchableMeshProps) {
-	const localMeshRef = useRef<Mesh>(null);
-	const materialRef = useRef<MeshStandardMaterial>(null);
 	const shaderRef = useRef<StretchShader | null>(null);
-	const resolvedMeshRef = meshRef ?? localMeshRef;
 
 	const uniformValues = useMemo<StretchShaderUniformValues>(
 		() => ({
-			sourceSize: sourceSize ?? [CUBE_SIZE, CUBE_SIZE, CUBE_SIZE],
+			sourceSize,
 			targetSize: [dimensions.x, dimensions.y, dimensions.z],
 			fixedInsetMin: fixedInsets.min,
 			fixedInsetMax: fixedInsets.max,
@@ -66,7 +63,6 @@ export default function StretchableMesh({
 
 	const material = (
 		<meshStandardMaterial
-			ref={materialRef}
 			color="#d8dee9"
 			metalness={0.08}
 			roughness={0.55}
@@ -80,7 +76,7 @@ export default function StretchableMesh({
 
 	if (geometry) {
 		return (
-			<mesh geometry={geometry} ref={resolvedMeshRef}>
+			<mesh geometry={geometry} ref={meshRef}>
 				{material}
 			</mesh>
 		);
@@ -91,7 +87,7 @@ export default function StretchableMesh({
 			args={[CUBE_SIZE, CUBE_SIZE, CUBE_SIZE]}
 			radius={0.5}
 			smoothness={8}
-			ref={resolvedMeshRef}
+			ref={meshRef}
 		>
 			{material}
 		</RoundedBox>

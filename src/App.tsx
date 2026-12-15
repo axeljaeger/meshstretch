@@ -1,12 +1,14 @@
 import { GizmoHelper, GizmoViewcube, OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import type { BufferGeometry, Mesh, Object3D } from 'three';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import type { BufferGeometry, Mesh } from 'three';
 
 import './App.css';
 import ModelDropZone from './ModelDropZone';
 import ModelToolbar from './ModelToolbar';
+import { exportStretchedStl } from './model/exportStl';
 import { loadStlFromArrayBuffer } from './model/loadStl';
+import { saveFile } from './model/saveFile';
 import CubeMeasurements from './scene/components/CubeMeasurements';
 import { DIMENSION_LABEL_CLASS_NAME } from './scene/components/DimensionLabel';
 import Planes from './scene/components/Planes';
@@ -18,37 +20,47 @@ import type { Axis } from './scene/types';
 import { useStretchEditor } from './scene/useStretchEditor';
 import Toolbar from './Toolbar';
 
-type LoadedModel =
-	| {
-			id: string;
-			kind: 'sample';
-			filename: string;
-			sourceSize: [number, number, number];
-			geometry?: undefined;
-	  }
-	| {
-			id: string;
-			kind: 'stl';
-			filename: string;
-			sourceSize: [number, number, number];
-			geometry: BufferGeometry;
-	  };
+type LoadedModel = {
+	id: string;
+	filename: string;
+	sourceSize: [number, number, number];
+	/** Imported STL geometry; the built-in sample is used when omitted. */
+	geometry?: BufferGeometry;
+};
+
+function SceneCanvas({
+	children,
+	controlsEnabled = true,
+	onPointerMissed,
+}: {
+	children?: ReactNode;
+	controlsEnabled?: boolean;
+	onPointerMissed?: (event: MouseEvent) => void;
+}) {
+	return (
+		<Canvas
+			orthographic
+			camera={{ zoom: 50, position: [10, 10, 10] }}
+			onPointerMissed={onPointerMissed}
+		>
+			<SceneLights />
+			{children}
+			<OrbitControls makeDefault enabled={controlsEnabled} />
+			<GizmoHelper alignment="top-right" margin={[80, 80]}>
+				<GizmoViewcube />
+			</GizmoHelper>
+		</Canvas>
+	);
+}
 
 function LoadedModelEditor({ model }: { model: LoadedModel }) {
 	const meshRef = useRef<Mesh>(null);
-	const [meshObject, setMeshObject] = useState<Object3D | null>(null);
 	const [selectedAxis, setSelectedAxis] = useState<Axis | null>(null);
 	const [editingAxis, setEditingAxis] = useState<Axis | null>(null);
 	const [isPlaneHandleDragging, setIsPlaneHandleDragging] = useState(false);
 
-	const sourceDimensions = useMemo(
-		() => ({
-			x: model.sourceSize[0],
-			y: model.sourceSize[1],
-			z: model.sourceSize[2],
-		}),
-		[model.sourceSize],
-	);
+	const [sx, sy, sz] = model.sourceSize;
+	const sourceDimensions = { x: sx, y: sy, z: sz };
 
 	const {
 		dimensions,
@@ -61,21 +73,34 @@ function LoadedModelEditor({ model }: { model: LoadedModel }) {
 		stretchSpec,
 	} = useStretchEditor(sourceDimensions);
 
-	const handleMeshRef = useCallback((mesh: Mesh | null) => {
-		meshRef.current = mesh;
-		if (mesh) {
-			setMeshObject((current) => (current === mesh ? current : mesh));
+	const planeSize = Math.max(
+		1,
+		Math.max(dimensions.x, dimensions.y, dimensions.z) * 1.6,
+	);
+
+	const handleExport = () => {
+		const geometry = meshRef.current?.geometry;
+		if (!geometry) {
+			return;
 		}
-	}, []);
+		const blob = exportStretchedStl(geometry, {
+			sourceSize: model.sourceSize,
+			targetSize: [dimensions.x, dimensions.y, dimensions.z],
+			fixedInsetMin: fixedInsets.min,
+			fixedInsetMax: fixedInsets.max,
+		});
+		const baseName = model.filename.replace(/\.stl$/i, '') || 'model';
+		void saveFile(blob, `${baseName}-stretched.stl`);
+	};
 
-	const handleSelectAxis = useCallback((axis: Axis) => {
-		setSelectedAxis(axis);
-	}, []);
-
-	const planeSize = useMemo(() => {
-		const max = Math.max(dimensions.x, dimensions.y, dimensions.z);
-		return Math.max(1, max * 1.6);
-	}, [dimensions.x, dimensions.y, dimensions.z]);
+	const handlePointerMissed = (event: MouseEvent) => {
+		const target = event.target as HTMLElement | null;
+		if (target?.closest(`.${DIMENSION_LABEL_CLASS_NAME}`)) {
+			return;
+		}
+		setSelectedAxis(null);
+		setEditingAxis(null);
+	};
 
 	return (
 		<>
@@ -83,75 +108,19 @@ function LoadedModelEditor({ model }: { model: LoadedModel }) {
 				filename={model.filename}
 				sourceDimensions={sourceDimensions}
 				targetDimensions={dimensions}
-				shareDisabled={false}
-				onShare={() => {
-					void (async () => {
-						// Fake STL export (placeholder) to test OS share-sheet behavior.
-						const baseName =
-							model.filename.replace(/\.stl$/i, '') || 'meshstretch';
-						const fileName = `${baseName}-meshstretch.stl`;
-						const stlText = `solid ${baseName}\nfacet normal 0 0 1\n outer loop\n  vertex 0 0 0\n  vertex 1 0 0\n  vertex 0 1 0\n endloop\nendfacet\nendsolid ${baseName}\n`;
-						const blob = new Blob([stlText], { type: 'model/stl' });
-						const file = new File([blob], fileName, { type: 'model/stl' });
-
-						const canShareFiles =
-							typeof navigator !== 'undefined' &&
-							!!navigator.share &&
-							(navigator.canShare
-								? navigator.canShare({ files: [file] })
-								: true);
-
-						if (canShareFiles) {
-							await navigator.share({
-								title: 'Meshstretch STL',
-								files: [file],
-								text: 'Fake STL export (placeholder).',
-							});
-							return;
-						}
-
-						// Fallback: download the file so you can still observe OS/app behavior.
-						const url = URL.createObjectURL(blob);
-						try {
-							const a = document.createElement('a');
-							a.href = url;
-							a.download = fileName;
-							a.click();
-							window.alert(
-								'File sharing is not supported in this browser. Downloaded a fake STL instead.',
-							);
-						} finally {
-							URL.revokeObjectURL(url);
-						}
-					})().catch((err) => {
-						window.alert(
-							err instanceof Error ? err.message : 'Sharing failed.',
-						);
-					});
-				}}
+				onExport={handleExport}
 			/>
 
-			<Canvas
-				orthographic
-				camera={{ zoom: 50, position: [10, 10, 10] }}
-				onPointerMissed={(event) => {
-					const target = event.target as HTMLElement | null;
-					if (target?.closest(`.${DIMENSION_LABEL_CLASS_NAME}`)) {
-						return;
-					}
-
-					setSelectedAxis(null);
-					setEditingAxis(null);
-				}}
+			<SceneCanvas
+				controlsEnabled={!isPlaneHandleDragging}
+				onPointerMissed={handlePointerMissed}
 			>
-				<SceneLights />
 				<StretchableMesh
-					key={model.id}
 					dimensions={dimensions}
 					fixedInsets={fixedInsets}
-					meshRef={handleMeshRef}
+					geometry={model.geometry}
+					meshRef={meshRef}
 					selectedAxis={selectedAxis}
-					geometry={model.kind === 'stl' ? model.geometry : null}
 					sourceSize={model.sourceSize}
 				/>
 				<Planes
@@ -160,22 +129,17 @@ function LoadedModelEditor({ model }: { model: LoadedModel }) {
 					selectedAxis={selectedAxis}
 				/>
 				<CubeMeasurements
-					cubeObject={meshObject}
 					dimensions={dimensions}
 					editingAxis={editingAxis}
 					onDimensionChange={handleDimensionChange}
 					onEditingAxisChange={setEditingAxis}
 					onPlaneHandleDraggingChange={setIsPlaneHandleDragging}
 					onPlaneHandleMove={handlePlaneHandleMove}
-					onSelectAxis={handleSelectAxis}
+					onSelectAxis={setSelectedAxis}
 					planePositions={planePositions}
 					selectedAxis={selectedAxis}
 				/>
-				<OrbitControls makeDefault enabled={!isPlaneHandleDragging} />
-				<GizmoHelper alignment="top-right" margin={[80, 80]}>
-					<GizmoViewcube />
-				</GizmoHelper>
-			</Canvas>
+			</SceneCanvas>
 
 			<Toolbar
 				dimensions={dimensions}
@@ -192,71 +156,39 @@ function LoadedModelEditor({ model }: { model: LoadedModel }) {
 	);
 }
 
+function stlModel(buffer: ArrayBuffer, filename: string): LoadedModel {
+	return {
+		id: `${filename}-${Date.now()}`,
+		filename,
+		...loadStlFromArrayBuffer(buffer),
+	};
+}
+
 export default function App() {
 	const [model, setModel] = useState<LoadedModel | null>(null);
 
-	const loadSample = useCallback(() => {
-		setModel((current) => {
-			if (current?.kind === 'stl') {
-				current.geometry.dispose();
-			}
-			return {
-				id: `sample-${Date.now()}`,
-				kind: 'sample',
-				filename: 'Sample (rounded box)',
-				sourceSize: [CUBE_SIZE, CUBE_SIZE, CUBE_SIZE],
-			};
+	// Free the GPU buffers of an imported model once it is replaced.
+	useEffect(() => () => model?.geometry?.dispose(), [model]);
+
+	const loadSample = () =>
+		setModel({
+			id: `sample-${Date.now()}`,
+			filename: 'Sample (rounded box)',
+			sourceSize: [CUBE_SIZE, CUBE_SIZE, CUBE_SIZE],
 		});
-	}, []);
 
-	const loadStlFile = useCallback(async (file: File) => {
-		const buffer = await file.arrayBuffer();
-		const loaded = loadStlFromArrayBuffer(buffer);
+	const loadStlFile = async (file: File) => {
+		setModel(stlModel(await file.arrayBuffer(), file.name));
+	};
 
-		setModel((current) => {
-			if (current?.kind === 'stl') {
-				current.geometry.dispose();
-			}
-			return {
-				id: `${file.name}-${Date.now()}`,
-				kind: 'stl',
-				filename: file.name,
-				sourceSize: [
-					loaded.sourceDimensions.x,
-					loaded.sourceDimensions.y,
-					loaded.sourceDimensions.z,
-				],
-				geometry: loaded.geometry,
-			};
-		});
-	}, []);
-
-	const loadStlUrl = useCallback(async (url: string) => {
+	const loadStlUrl = async (url: string) => {
 		const response = await fetch(url);
 		if (!response.ok) {
 			throw new Error(`HTTP ${response.status} when fetching STL.`);
 		}
-		const buffer = await response.arrayBuffer();
-		const loaded = loadStlFromArrayBuffer(buffer);
-		const nameFromUrl = url.split('/').filter(Boolean).pop() ?? 'model.stl';
-
-		setModel((current) => {
-			if (current?.kind === 'stl') {
-				current.geometry.dispose();
-			}
-			return {
-				id: `${nameFromUrl}-${Date.now()}`,
-				kind: 'stl',
-				filename: nameFromUrl,
-				sourceSize: [
-					loaded.sourceDimensions.x,
-					loaded.sourceDimensions.y,
-					loaded.sourceDimensions.z,
-				],
-				geometry: loaded.geometry,
-			};
-		});
-	}, []);
+		const filename = new URL(url).pathname.split('/').pop() || 'model.stl';
+		setModel(stlModel(await response.arrayBuffer(), filename));
+	};
 
 	return (
 		<div className="app-shell">
@@ -268,16 +200,8 @@ export default function App() {
 						filename={null}
 						sourceDimensions={null}
 						targetDimensions={null}
-						shareDisabled
-						onShare={() => {}}
 					/>
-					<Canvas orthographic camera={{ zoom: 50, position: [10, 10, 10] }}>
-						<SceneLights />
-						<OrbitControls makeDefault />
-						<GizmoHelper alignment="top-right" margin={[80, 80]}>
-							<GizmoViewcube />
-						</GizmoHelper>
-					</Canvas>
+					<SceneCanvas />
 					<ModelDropZone
 						onLoadFile={loadStlFile}
 						onLoadSample={loadSample}

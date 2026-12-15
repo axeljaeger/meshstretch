@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import { CUBE_SIZE, PLANE_OFFSET } from './constants';
 import {
@@ -17,7 +17,7 @@ import {
 describe('stretchSpec', () => {
 	it('derives the default plane positions from the stretch spec', () => {
 		const positions = getPlanePositionsFromStretchSpec(
-			createInitialStretchSpec(),
+			createInitialStretchSpec({ x: CUBE_SIZE, y: CUBE_SIZE, z: CUBE_SIZE }),
 		);
 
 		expect(positions.nx[0]).toBeCloseTo(-(CUBE_SIZE / 2 + PLANE_OFFSET));
@@ -45,7 +45,9 @@ describe('stretchSpec', () => {
 		expect(planes.positive - planes.negative).toBeGreaterThanOrEqual(
 			MIN_PLANE_GAP,
 		);
-		expect(planes.negative).toBeCloseTo(planes.positive - MIN_PLANE_GAP);
+		// The fixed start range may not eat into the last MIN_PLANE_GAP of the
+		// source mesh, so the plane stops before it reaches the opposite one.
+		expect(moved.fixedStart).toBeCloseTo(CUBE_SIZE - MIN_PLANE_GAP);
 	});
 
 	it('clamps shader insets without losing start-range priority', () => {
@@ -56,7 +58,7 @@ describe('stretchSpec', () => {
 				fixedStart: 4,
 				fixedEnd: 3,
 			}),
-		).toEqual({ min: 4, max: 1 });
+		).toEqual({ min: 4, max: CUBE_SIZE - MIN_PLANE_GAP - 4 });
 	});
 
 	it('updates fixed insets numerically while preserving the minimum stretch gap', () => {

@@ -1,5 +1,4 @@
-import type { Vector3 } from 'three';
-
+import { AXIS_COLORS } from '../constants';
 import type { Axis, PlaneId } from '../types';
 
 const OFFSET = 0.9;
@@ -26,8 +25,10 @@ function clamp(value: number, min: number, max: number) {
 	return Math.max(min, Math.min(max, value));
 }
 
+/** The mesh is always centered at the origin (see loadStl.ts). */
+const center = { x: 0, y: 0, z: 0 };
+
 export function buildAxisMeasurements(
-	center: Vector3,
 	dimensions: Record<Axis, number>,
 	planePositions: Record<PlaneId, [number, number, number]>,
 ): Record<Axis, AxisMeasurement> {
@@ -60,7 +61,7 @@ export function buildAxisMeasurements(
 		x: {
 			axis: 'x',
 			axisLabel: 'X',
-			color: '#f97316',
+			color: AXIS_COLORS.x,
 			value: dimensions.x,
 			meshStart: [xMeshMin, xLineY, xLineZ],
 			meshEnd: [xMeshMax, xLineY, xLineZ],
@@ -74,7 +75,7 @@ export function buildAxisMeasurements(
 		y: {
 			axis: 'y',
 			axisLabel: 'Y',
-			color: '#22c55e',
+			color: AXIS_COLORS.y,
 			value: dimensions.y,
 			meshStart: [yLineX, yMeshMin, yLineZ],
 			meshEnd: [yLineX, yMeshMax, yLineZ],
@@ -88,7 +89,7 @@ export function buildAxisMeasurements(
 		z: {
 			axis: 'z',
 			axisLabel: 'Z',
-			color: '#3b82f6',
+			color: AXIS_COLORS.z,
 			value: dimensions.z,
 			meshStart: [zLineX, zLineY, zMeshMin],
 			meshEnd: [zLineX, zLineY, zMeshMax],
