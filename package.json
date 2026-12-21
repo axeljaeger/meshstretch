@@ -40,7 +40,7 @@
 		"playwright": "^1.66.0",
 		"rollup-plugin-visualizer": "^7.3.0",
 		"storybook": "^11.0.4",
-		"typescript": "~7.0.2",
+		"typescript": "~7.1.2",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
 		"vitest": "catalog:"
